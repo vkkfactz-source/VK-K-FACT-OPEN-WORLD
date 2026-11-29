@@ -1,0 +1,47 @@
+name: Build VK K FACT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract V6.4 ZIP
+        run: |
+          mkdir source
+          ZIP=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          unzip -q "$ZIP" -d source
+          PROJECT=$(find source -name settings.gradle | head -n 1)
+          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> $GITHUB_ENV
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle --no-daemon -p "$PROJECT_DIR" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VK-K-FACT-V6.4-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
